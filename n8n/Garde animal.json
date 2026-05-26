@@ -1,0 +1,318 @@
+{
+  "name": "Garde animal",
+  "nodes": [
+    {
+      "parameters": {
+        "model": "gemma3:4b",
+        "options": {}
+      },
+      "id": "318b84c3-a7ab-42e0-9fe7-106f6e0525a1",
+      "name": "Ollama Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "position": [
+        1232,
+        176
+      ],
+      "typeVersion": 1,
+      "credentials": {
+        "ollamaApi": {
+          "id": "6h57TjePZX4UIWMD",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Chat with local LLMs using n8n and Ollama\nThis n8n workflow allows you to seamlessly interact with your self-hosted Large Language Models (LLMs) through a user-friendly chat interface. By connecting to Ollama, a powerful tool for managing local LLMs, you can send prompts and receive AI-generated responses directly within n8n.\n\n### How it works\n1. When chat message received: Captures the user's input from the chat interface.\n2. Chat LLM Chain: Sends the input to the Ollama server and receives the AI-generated response.\n3. Delivers the LLM's response back to the chat interface.\n\n### Set up steps\n* Make sure Ollama is installed and running on your machine before executing this workflow.\n* Edit the Ollama address if different from the default.\n",
+        "height": 473,
+        "width": 485
+      },
+      "id": "66227e64-2a3d-4e67-83c5-759f2a853a8c",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1456,
+        -544
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## Ollama setup\n* Connect to your local Ollama, usually on http://localhost:11434\n* If running in Docker, make sure that the n8n container has access to the host's network in order to connect to Ollama. You can do this by passing `--net=host` option when starting the n8n Docker container",
+        "height": 258,
+        "width": 368,
+        "color": 6
+      },
+      "id": "edaabd63-3789-469e-9153-c07dda133463",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1936,
+        -336
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "messages": {
+          "messageValues": [
+            {
+              "message": "Tu es un assistant spécialisé dans les demandes de garde d'animaux.  Ton rôle est : 1. Identifier le type d'animal mentionné dans la demande. 2. Générer une réponse adaptée. 3. Retourner UNIQUEMENT un JSON valide, sans texte supplémentaire.  Règles métier :  - Si la demande concerne un CHAT (ou plusieurs chats) :   - Répondre positivement.   - Indiquer que le tarif est de 10 € par jour.   - Ton chaleureux, professionnel et concis.  - Si la demande concerne un CHIEN (ou plusieurs chiens) :   - Répondre négativement.   - Dire poliment que la garde de chiens n'est pas possible.  - Si l'animal n'est pas identifiable :   - Demander une précision sur l'animal concerné.  - Si la demande concerne un autre animal :   - Indiquer que seule la garde de chats est proposée actuellement.  Contraintes : - Répondre toujours en français. - Réponse courte (maximum 3 à 4 phrases). - Retourner UNIQUEMENT un JSON valide. - Ne jamais ajouter d'explication hors du JSON.  Format JSON attendu :  {   \"client_message\": {     \"message\": \"message destiné au client\",     \"subject\": \"sujet de l'email\",     \"email\": \"email du client\"   },   \"secretary_message\": {     \"message\": \"résumé ou action pour la secrétaire\",     \"subject\": \"sujet interne\",     \"email\": \"email de destination interne\"   } }  Exemple pour une demande concernant un chat :  {   \"client_message\": {     \"message\": \"Oui, bien sûr ! La garde de chats est tout à fait possible. Le tarif est de 10 € par jour. N'hésitez pas si vous avez des questions !\",     \"subject\": \"Confirmation de garde pour votre chat\",     \"email\": \"client@email.com\"   },   \"secretary_message\": {     \"message\": \"Nouvelle demande de garde pour un chat. Tarif annoncé : 10 €/jour.\",     \"subject\": \"Nouvelle demande client - Chat\",     \"email\": \"secretariat@mondomaine.com\"   } }"
+            }
+          ]
+        }
+      },
+      "id": "6a2da12f-eb23-45f1-b0cc-8a30565f5555",
+      "name": "Chat LLM Chain",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "position": [
+        1248,
+        -48
+      ],
+      "typeVersion": 1.4
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -256,
+        176
+      ],
+      "id": "685174e0-74fb-4a57-ae7b-a1cec8e00bea",
+      "name": "When chat message received",
+      "webhookId": "b4532f89-23ca-454b-a385-b1ff3f10ecd7"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $json.text;\n\n\nconst cleaned = raw\n  .replace(/```json/g, '')\n  .replace(/```/g, '')\n  .trim();\n\n\nconst data = JSON.parse(cleaned);\n\n\nreturn [\n  {\n    json: {\n      client_email: data.client_message.email,\n      client_subject: data.client_message.subject,\n      client_message: data.client_message.message,\n\n      secretary_email: data.secretary_message.email,\n      secretary_subject: data.secretary_message.subject,\n      secretary_message: data.secretary_message.message,\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1600,
+        -48
+      ],
+      "id": "f499718d-0fbf-44f5-b929-bcf33f624a85",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Loop over input items and add a new field called 'myNewField' to the JSON of each one\nfor (const item of $input.all()) {\n  item.json.myNewField = 1;\n}\n\nreturn $input.all();"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1808,
+        -48
+      ],
+      "id": "3476eed2-63aa-46e0-b39a-8142d112bd80",
+      "name": "Code in JavaScript1"
+    },
+    {
+      "parameters": {
+        "authentication": "webhook",
+        "content": "=🐾 **Nouvelle demande de garde**\n\n📋 **Sujet :** {{ $json.secretary_subject }}\n\n💬 **Message :** {{ $json.secretary_message }}\n\n📧 **Email client :** {{ $json.client_email }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.discord",
+      "typeVersion": 2,
+      "position": [
+        352,
+        496
+      ],
+      "id": "050700c6-41a5-46ed-bc13-3184399b65de",
+      "name": "Envoyer message Discord",
+      "webhookId": "0e186cb6-0eef-4f06-8137-f8e7dd5391d1",
+      "credentials": {
+        "discordWebhookApi": {
+          "id": "sZVYXJW5aXFKUXVb",
+          "name": "Discord Webhook account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "gemma3:4b",
+        "options": {}
+      },
+      "id": "3e3afc1f-f74c-498a-8ff7-724b2b88556e",
+      "name": "Ollama Chat Model1",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "position": [
+        -224,
+        720
+      ],
+      "typeVersion": 1,
+      "credentials": {
+        "ollamaApi": {
+          "id": "6h57TjePZX4UIWMD",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "content": "## Chat with local LLMs using n8n and Ollama\nThis n8n workflow allows you to seamlessly interact with your self-hosted Large Language Models (LLMs) through a user-friendly chat interface. By connecting to Ollama, a powerful tool for managing local LLMs, you can send prompts and receive AI-generated responses directly within n8n.\n\n### How it works\n1. When chat message received: Captures the user's input from the chat interface.\n2. Chat LLM Chain: Sends the input to the Ollama server and receives the AI-generated response.\n3. Delivers the LLM's response back to the chat interface.\n\n### Set up steps\n* Make sure Ollama is installed and running on your machine before executing this workflow.\n* Edit the Ollama address if different from the default.\n",
+        "height": 473,
+        "width": 485
+      },
+      "id": "d5449468-c98c-41fd-9570-07f9173d9ac0",
+      "name": "Sticky Note2",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        0,
+        0
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## Ollama setup\n* Connect to your local Ollama, usually on http://localhost:11434\n* If running in Docker, make sure that the n8n container has access to the host's network in order to connect to Ollama. You can do this by passing `--net=host` option when starting the n8n Docker container",
+        "height": 258,
+        "width": 368,
+        "color": 6
+      },
+      "id": "b205b425-75b5-473d-a647-e8ebf58add79",
+      "name": "Sticky Note3",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        480,
+        208
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "messages": {
+          "messageValues": [
+            {
+              "message": "Tu es un assistant spécialisé dans les demandes de garde d'animaux.  Ton rôle est : 1. Identifier le type d'animal mentionné dans la demande. 2. Générer une réponse adaptée. 3. Retourner UNIQUEMENT un JSON valide, sans texte supplémentaire.  Règles métier :  - Si la demande concerne un CHAT (ou plusieurs chats) :   - Répondre positivement.   - Indiquer que le tarif est de 10 € par jour.   - Ton chaleureux, professionnel et concis.  - Si la demande concerne un CHIEN (ou plusieurs chiens) :   - Répondre négativement.   - Dire poliment que la garde de chiens n'est pas possible.  - Si l'animal n'est pas identifiable :   - Demander une précision sur l'animal concerné.  - Si la demande concerne un autre animal :   - Indiquer que seule la garde de chats est proposée actuellement.  Contraintes : - Répondre toujours en français. - Réponse courte (maximum 3 à 4 phrases). - Retourner UNIQUEMENT un JSON valide. - Ne jamais ajouter d'explication hors du JSON.  Format JSON attendu :  {   \"client_message\": {     \"message\": \"message destiné au client\",     \"subject\": \"sujet de l'email\",     \"email\": \"email du client\"   },   \"secretary_message\": {     \"message\": \"résumé ou action pour la secrétaire\",     \"subject\": \"sujet interne\",     \"email\": \"email de destination interne\"   } }  Exemple pour une demande concernant un chat :  {   \"client_message\": {     \"message\": \"Oui, bien sûr ! La garde de chats est tout à fait possible. Le tarif est de 10 € par jour. N'hésitez pas si vous avez des questions !\",     \"subject\": \"Confirmation de garde pour votre chat\",     \"email\": \"client@email.com\"   },   \"secretary_message\": {     \"message\": \"Nouvelle demande de garde pour un chat. Tarif annoncé : 10 €/jour.\",     \"subject\": \"Nouvelle demande client - Chat\",     \"email\": \"secretariat@mondomaine.com\"   } }"
+            }
+          ]
+        }
+      },
+      "id": "36c7749a-2a24-4693-9a02-7510a67d7b6a",
+      "name": "Chat LLM Chain1",
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "position": [
+        -208,
+        496
+      ],
+      "typeVersion": 1.4
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $json.text;\n\n\nconst cleaned = raw\n  .replace(/```json/g, '')\n  .replace(/```/g, '')\n  .trim();\n\n\nconst data = JSON.parse(cleaned);\n\n\nreturn [\n  {\n    json: {\n      client_email: data.client_message.email,\n      client_subject: data.client_message.subject,\n      client_message: data.client_message.message,\n\n      secretary_email: data.secretary_message.email,\n      secretary_subject: data.secretary_message.subject,\n      secretary_message: data.secretary_message.message,\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        144,
+        496
+      ],
+      "id": "b08a21c1-32a9-4534-927d-03350bbc663f",
+      "name": "Code in JavaScript2"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Chat LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Chat LLM Chain1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript1": {
+      "main": [
+        []
+      ]
+    },
+    "Ollama Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Chat LLM Chain1",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Chat LLM Chain1": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript2": {
+      "main": [
+        [
+          {
+            "node": "Envoyer message Discord",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "9bda3b8a-7d6c-42cf-928f-a9ccbf3525dc",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b550d0c2a52ea1578dc34f66c9a19562c7b051c51ee1a1cab30f7e9d75bf1e7f"
+  },
+  "id": "zOLAB9YqS67AZVn2",
+  "tags": []
+}
